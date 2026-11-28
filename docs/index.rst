@@ -17,6 +17,15 @@ package. To use any of them, import them from the main package::
     from pynput import mouse, keyboard
 
 
+Installation
+------------
+
+Install *pynput* from `PyPI <https://pypi.org/project/pynput/>`_ using
+``pip``::
+
+    pip install pynput
+
+
 Forcing a specific backend
 --------------------------
 
