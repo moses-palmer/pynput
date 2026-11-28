@@ -399,55 +399,77 @@ class ListenerMixin(object):
         self._display_stop = Xlib.display.Display()
         self._display_record = Xlib.display.Display()
         self._stopped = False
-        with display_manager(self._display_record) as dm:
-            self._context = dm.record_create_context(
-                0,
-                [Xlib.ext.record.AllClients],
-                [
-                    {
-                        'core_requests': (0, 0),
-                        'core_replies': (0, 0),
-                        'ext_requests': (0, 0, 0, 0),
-                        'ext_replies': (0, 0, 0, 0),
-                        'delivered_events': (0, 0),
-                        'device_events': self._EVENTS,
-                        'errors': (0, 0),
-                        'client_started': False,
-                        'client_died': False,
-                    }
-                ],
-            )
 
-        # pylint: disable=W0702; we want to silence errors
         try:
-            self._initialize(self._display_stop)
-            self._mark_ready()
-            if self.suppress:
-                with display_manager(self._display_stop) as dm:
-                    self._suppress_start(dm)
-            self._display_record.record_enable_context(
-                self._context, self._handler
-            )
-        except:
-            # This exception will have been passed to the main thread
-            pass
+            if not self._display_record.has_extension('RECORD') or not hasattr(
+                self._display_record, 'record_create_context'
+            ):
+                self._queue.put(
+                    (
+                        X11Error,
+                        X11Error(
+                            'the X server does not support the RECORD extension'
+                        ),
+                        None,
+                    )
+                )
+                return
+
+            with display_manager(self._display_record) as dm:
+                self._context = dm.record_create_context(
+                    0,
+                    [Xlib.ext.record.AllClients],
+                    [
+                        {
+                            'core_requests': (0, 0),
+                            'core_replies': (0, 0),
+                            'ext_requests': (0, 0, 0, 0),
+                            'ext_replies': (0, 0, 0, 0),
+                            'delivered_events': (0, 0),
+                            'device_events': self._EVENTS,
+                            'errors': (0, 0),
+                            'client_started': False,
+                            'client_died': False,
+                        }
+                    ],
+                )
+
+            # pylint: disable=W0702; we want to silence errors
+            try:
+                self._initialize(self._display_stop)
+                self._mark_ready()
+                if self.suppress:
+                    with display_manager(self._display_stop) as dm:
+                        self._suppress_start(dm)
+                self._display_record.record_enable_context(
+                    self._context, self._handler
+                )
+            except:
+                # This exception will have been passed to the main thread
+                pass
+            # pylint: enable=W0702
         finally:
-            if self.suppress:
-                with display_manager(self._display_stop) as dm:
-                    self._suppress_stop(dm)
-            self._display_stop.record_disable_context(self._context)
-            self._display_stop.flush()
-            self._display_record.record_free_context(self._context)
+            if not hasattr(self, '_context'):
+                self._context = None
+            if not self._ready:
+                self._mark_ready()
+            if self._context is not None:
+                if self.suppress:
+                    with display_manager(self._display_stop) as dm:
+                        self._suppress_stop(dm)
+                self._display_stop.record_disable_context(self._context)
+                self._display_stop.flush()
+                self._display_record.record_free_context(self._context)
             self._display_stop.close()
             self._display_record.close()
-        # pylint: enable=W0702
 
     def _stop_platform(self):
         if not hasattr(self, '_context'):
             self.wait()
 
-        # Do this asynchronously to avoid deadlocks
-        self._display_record.record_disable_context(self._context)
+        if self._context is not None:
+            # Do this asynchronously to avoid deadlocks
+            self._display_record.record_disable_context(self._context)
 
     def _suppress_start(self, display):
         """Starts suppressing events.
