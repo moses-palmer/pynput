@@ -248,5 +248,5 @@ class Listener(ListenerMixin, _base.Listener):
 
         elif msg in self.SCROLL_BUTTONS:
             mx, my = self.SCROLL_BUTTONS[msg]
-            dd = wintypes.SHORT(data.mouseData >> 16).value // WHEEL_DELTA
+            dd = int(wintypes.SHORT(data.mouseData >> 16).value / WHEEL_DELTA)
             self.on_scroll(data.pt.x, data.pt.y, dd * mx, dd * my, injected)
