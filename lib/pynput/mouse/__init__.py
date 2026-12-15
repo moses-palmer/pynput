@@ -92,7 +92,7 @@ class Events(Events):
             #: The Y screen coordinate.
             self.y = y
 
-            #: The number of horisontal steps.
+            #: The number of horizontal steps.
             self.dx = dx
 
             #: The number of vertical steps.
