@@ -235,6 +235,7 @@ class Controller(NotifierMixin, _base.Controller):
             if is_press
             else Xlib.display.event.KeyRelease
         )
+        self._handle_layout_change()
         keysym = self._keysym(key)
 
         # Make sure to verify that the key was resolved
@@ -506,10 +507,35 @@ class Controller(NotifierMixin, _base.Controller):
             | (self.SHIFT_MASK if Key.shift in modifiers else 0)
         )
 
+    def _handle_layout_change(self):
+        """Updates the keyboard mapping if the layout has changed.
+
+        *X* sends ``MappingNotify`` to all clients when that happens.
+        """
+        changed = False
+        while self._display.pending_events():
+            event = self._display.next_event()
+            if event.type == Xlib.X.MappingNotify:
+                self._display.refresh_keyboard_mapping(event)
+                changed = True
+        if changed:
+            self._update_keyboard_mapping()
+
     def _update_keyboard_mapping(self):
         """Updates the keyboard mapping."""
         with display_manager(self._display) as dm:
-            self._keyboard_mapping = keyboard_mapping(dm)
+            mapping = keyboard_mapping(dm)
+
+        # Borrowed keysyms are part of the mapping read, but they are handled
+        # separately; forget those that a new layout has removed
+        with self._borrow_lock:
+            for keysym, (keycode, _, _) in list(self._borrows.items()):
+                if mapping.get(keysym, (None, 0))[0] == keycode:
+                    del mapping[keysym]
+                else:
+                    del self._borrows[keysym]
+
+        self._keyboard_mapping = mapping
 
 
 @Controller._receiver
