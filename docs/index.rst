@@ -33,7 +33,8 @@ Available backends are:
 *  ``darwin``, the default for *macOS*.
 *  ``win32``, the default for *Windows*.
 *  ``uinput``, an optional backend for *Linux* requiring *root* privileges and
-   supporting only keyboards.
+   supporting only keyboards. With ``PYNPUT_BACKEND=uinput``, the mouse
+   backend defaults to ``dummy`` unless ``PYNPUT_BACKEND_MOUSE`` is set.
 *  ``xorg``, the default for other operating systems.
 *  ``dummy``, a non-functional, but importable, backend. This is useful as
    mouse backend when using the ``uinput`` backend.

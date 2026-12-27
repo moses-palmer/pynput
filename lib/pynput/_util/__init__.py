@@ -54,9 +54,12 @@ def backend(package):
 
     :param str package: The package for which to load a backend.
     """
+    default = os.environ.get('PYNPUT_BACKEND')
+    # uinput supports keyboards only, but both packages are imported together.
+    if default == 'uinput' and package == 'pynput.mouse':
+        default = 'dummy'
     backend_name = os.environ.get(
-        'PYNPUT_BACKEND_{}'.format(package.rsplit('.')[-1].upper()),
-        os.environ.get('PYNPUT_BACKEND', None),
+        'PYNPUT_BACKEND_{}'.format(package.rsplit('.')[-1].upper()), default
     )
     if backend_name:
         modules = [backend_name]
