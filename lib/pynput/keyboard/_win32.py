@@ -400,5 +400,8 @@ class Listener(ListenerMixin, _base.Listener):
             char = self._translator.char_from_scan(scan)
             if char is not None:
                 return KeyCode.from_char(char)
+            # Numeric hotkeys contain only the virtual key, not a scan code.
+            if key.char is None and key.vk is not None:
+                return KeyCode.from_vk(key.vk)
 
         return super(Listener, self).canonical(key)

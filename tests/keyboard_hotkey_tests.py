@@ -136,6 +136,23 @@ class KeyboardHotKeyTest(unittest.TestCase):
         hk.press(kc.from_char('a'))
         self.assertEqual(3, len(activations))
 
+    @unittest.skipUnless(kc.__module__.endswith('._win32'), 'Windows only')
+    def test_numpad_hotkeys(self):
+        from pynput.keyboard import Listener
+
+        listener = Listener()
+        listener._translator.char_from_scan = lambda scan: None
+        for vk, scan in ((96, 82), (105, 73), (110, 83)):
+            activations = []
+            hotkey = HotKey(HotKey.parse('<%d>' % vk),
+                            lambda: activations.append(True))
+            key = kc.from_vk(vk, _scan=scan)
+            for _ in range(2):
+                hotkey.press(listener.canonical(key))
+                hotkey.release(listener.canonical(key))
+            self.assertEqual(activations, [True, True])
+            self.assertEqual(key._scan, scan)
+
     def test_hotkeys(self):
         q = queue.Queue()
 
