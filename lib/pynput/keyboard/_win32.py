@@ -374,6 +374,9 @@ class Listener(ListenerMixin, _base.Listener):
         :raises OSError: if the message and data could not be converted
         """
         # If the virtual key code corresponds to a Key value, we prefer that
+        # Numpad divide shares its non-extended scan code with a layout key.
+        if vk == VK.DIVIDE:
+            return KeyCode.from_vk(vk, char='/')
         if vk in self._SPECIAL_KEYS:
             return self._SPECIAL_KEYS[vk]
         else:

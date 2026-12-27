@@ -77,6 +77,21 @@ class KeyboardHotKeyTest(unittest.TestCase):
                 k.ctrl,
                 kc.from_vk(123456)])
 
+    @unittest.skipUnless(kc.__module__.endswith('._win32'), 'Windows only')
+    def test_numpad_divide(self):
+        from pynput._util import win32_vks as VK
+        from pynput.keyboard import Listener
+
+        listener = Listener()
+        # A non-extended scan code can map both keys to the same character.
+        listener._translate = lambda vk, pressed: dict(vk=vk, char='-')
+        for msg in listener._PRESS_MESSAGES + listener._RELEASE_MESSAGES:
+            key = listener._event_to_key(msg, VK.DIVIDE)
+            self.assertEqual(key.vk, VK.DIVIDE)
+            self.assertEqual(key.char, '/')
+            other = listener._event_to_key(msg, VK.OEM_MINUS)
+            self.assertEqual(other.char, '-')
+
     def test_activate_single(self):
         activations = []
         def on_activate():
