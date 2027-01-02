@@ -82,12 +82,14 @@ def backend(package):
             '; '.join(str(e) for e in errors)
         )
         + (
-            '\n\n'
-            'Try one of the following resolutions:\n\n'
-            + '\n\n'.join(' * {}'.format(s) for s in resolutions)
+            (
+                '\n\n'
+                'Try one of the following resolutions:\n\n'
+                + '\n\n'.join(' * {}'.format(s) for s in resolutions)
+            )
+            if resolutions
+            else ''
         )
-        if resolutions
-        else ''
     )
 
 
